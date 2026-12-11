@@ -645,6 +645,43 @@
   .photo-drop .thumb svg{ width:20px; height:20px; color: var(--muted); }
   .photo-drop .drop-text{ font-size:12.5px; color: var(--muted); }
 
+
+  /* ADIM 3 — Yapay zekâ ile ekleme */
+  .photo-actions{ display:flex; gap:8px; margin-bottom:8px; }
+  .photo-btn{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:11px 8px; border-radius:10px; border:1px solid var(--surface-2);
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-body); font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .photo-btn:hover{ border-color: var(--brass); }
+  .photo-btn.is-ai{ background: var(--brass); color: var(--ink); border-color: var(--brass); }
+  .ai-status{
+    margin-top:8px; padding:10px 12px; border-radius:10px;
+    background: var(--surface-2); border-left:3px solid var(--muted);
+    font-size:12.5px; color: var(--text);
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .ai-status[hidden]{ display:none; }
+  .ai-status.is-loading{ border-left-color: var(--brass); }
+  .ai-status.is-ok{ border-left-color: var(--sage); }
+  .ai-status.is-warn{ border-left-color: var(--brass); }
+  .ai-status.is-error{ border-left-color: var(--rust); }
+  .ai-spinner{
+    width:14px; height:14px; border-radius:50%; flex-shrink:0;
+    border:2px solid var(--surface); border-top-color: var(--brass);
+    animation: aiSpin .8s linear infinite;
+  }
+  @keyframes aiSpin{ to{ transform: rotate(360deg); } }
+  .ai-retry{
+    margin-left:auto; padding:5px 10px; border-radius:8px;
+    border:1px solid var(--brass); background:transparent; color: var(--text);
+    font-size:12px; cursor:pointer;
+  }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  select.text-input{ appearance:auto; }
+  .ai-filled{ box-shadow: inset 3px 0 0 var(--brass); }
+
   .modal-actions{
     display:flex;
     gap:10px;
@@ -783,6 +820,23 @@
       <div class="modal-title">🏷️ Yeni Kıyafet Ekle</div>
       <form id="addClothForm">
         <div class="field-group">
+          <label class="field-label">Fotoğraf — yapay zekâ kıyafeti tanısın ✨</label>
+          <div class="photo-actions">
+            <label class="photo-btn is-ai" for="fieldPhotoCam">📷 Fotoğraf çek</label>
+            <label class="photo-btn" for="fieldPhoto">🖼️ Galeriden seç</label>
+          </div>
+          <label class="photo-drop" for="fieldPhoto">
+            <span class="thumb" id="photoThumb">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3l2-3h6l2 3h3v13H4V7Z"/><circle cx="12" cy="13" r="3.2"/></svg>
+            </span>
+            <span class="drop-text" id="photoDropText">Fotoğraf seçmek için dokun</span>
+          </label>
+          <input type="file" id="fieldPhotoCam" accept="image/*" capture="environment" style="display:none">
+          <input type="file" id="fieldPhoto" name="photo" accept="image/*" style="display:none">
+          <div class="ai-status" id="aiStatus" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="field-group">
           <label class="field-label" for="fieldName">İsim</label>
           <input class="text-input" id="fieldName" name="name" type="text" placeholder="örn. Gri Sweatshirt" required>
         </div>
@@ -801,6 +855,28 @@
         <div class="field-group">
           <label class="field-label" for="fieldSubtype">Tür (opsiyonel)</label>
           <input class="text-input" id="fieldSubtype" name="subtype" type="text" placeholder="örn. Tshirt, Şort, Pantolon">
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="fieldPattern">Desen</label>
+            <select class="text-input" id="fieldPattern">
+              <option value="">Seçme</option><option value="duz">Düz</option><option value="cizgili">Çizgili</option>
+              <option value="kareli">Kareli</option><option value="desenli">Desenli</option><option value="baskili">Baskılı</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="fieldStyle">Stil</label>
+            <select class="text-input" id="fieldStyle">
+              <option value="">Seçme</option><option value="gunluk">Günlük</option><option value="sik">Şık</option>
+              <option value="spor">Spor</option><option value="ofis">Ofis</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldDesc">Kısa açıklama (opsiyonel)</label>
+          <input class="text-input" id="fieldDesc" type="text" maxlength="200" placeholder="örn. kalın örgü, boğazlı, bol kesim">
         </div>
 
         <div class="field-group">
@@ -826,18 +902,7 @@
           </div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label">Fotoğraf (opsiyonel)</label>
-          <label class="photo-drop" for="fieldPhoto">
-            <span class="thumb" id="photoThumb">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3l2-3h6l2 3h3v13H4V7Z"/><circle cx="12" cy="13" r="3.2"/></svg>
-            </span>
-            <span class="drop-text" id="photoDropText">Fotoğraf seçmek için dokun</span>
-          </label>
-          <input type="file" id="fieldPhoto" name="photo" accept="image/*" style="display:none">
-        </div>
-
-        <p class="form-note" id="formNote">Kaydedince kıyafet "Dolapta" durumuyla eklenecek.</p>
+        <p class="form-note" id="formNote">Yapay zekâ doldurduktan sonra kontrol et; Kaydet'e basana kadar hiçbir şey kaydedilmez. Kıyafet "Dolapta" durumuyla eklenecek.</p>
 
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="cancelAddBtn">Vazgeç</button>
@@ -874,6 +939,28 @@
           <input class="text-input" id="fieldSubtypeEdit" name="subtype" type="text" placeholder="örn. Tshirt, Şort, Pantolon">
         </div>
 
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="fieldPatternEdit">Desen</label>
+            <select class="text-input" id="fieldPatternEdit">
+              <option value="">Seçme</option><option value="duz">Düz</option><option value="cizgili">Çizgili</option>
+              <option value="kareli">Kareli</option><option value="desenli">Desenli</option><option value="baskili">Baskılı</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="fieldStyleEdit">Stil</label>
+            <select class="text-input" id="fieldStyleEdit">
+              <option value="">Seçme</option><option value="gunluk">Günlük</option><option value="sik">Şık</option>
+              <option value="spor">Spor</option><option value="ofis">Ofis</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="fieldDescEdit">Kısa açıklama (opsiyonel)</label>
+          <input class="text-input" id="fieldDescEdit" type="text" maxlength="200" placeholder="örn. kalın örgü, boğazlı, bol kesim">
+        </div>
+
         <div class="field-group">
           <label class="field-label" id="colorFieldLabelEdit">Renk (opsiyonel — kombin önerisi için kullanılır)</label>
           <div class="color-picker" id="colorPickerEdit">
@@ -906,6 +993,8 @@
             <span class="drop-text" id="photoDropTextEdit">Değiştirmek için dokun</span>
           </label>
           <input type="file" id="fieldPhotoEdit" name="photo" accept="image/*" style="display:none">
+          <button type="button" class="photo-btn is-ai" id="aiFillEditBtn" style="width:100%; margin-top:8px;">✨ Fotoğraftan AI ile doldur</button>
+          <div class="ai-status" id="aiStatusEdit" role="status" aria-live="polite" hidden></div>
         </div>
 
         <p class="form-note" id="formNoteEdit">Değişiklikler kaydedilince tüm cihazlarda güncellenecek.</p>
@@ -1091,7 +1180,7 @@ const statusLabels = { dolapta:'Dolapta', kirlide:'Kirlide', makinede:'Makinede'
 function renderCard(item){
   const icon = categoryIcons[item.category] || categoryIcons.ust_giyim;
   const photo = item.image_url
-    ? `<img src="${item.image_url}" alt="${item.name}">`
+    ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}">`
     : icon;
   const chips = ['dolapta','kirlide','makinede'].map(state => `
     <button class="status-chip ${item.status === state ? 'is-active' : ''}" data-state="${state}" data-id="${item.id}" aria-pressed="${item.status === state}">
@@ -1106,7 +1195,7 @@ function renderCard(item){
         <button type="button" class="danger" data-action="delete" data-id="${item.id}">🗑️ Sil</button>
       </div>
       <div class="card-photo">${photo}</div>
-      <p class="card-name">${item.name}</p>
+      <p class="card-name">${escapeHtml(item.name)}</p>
       <p class="card-cat">${categoryLabels[item.category] || ''}</p>
       <div class="status-row">${chips}</div>
     </div>
@@ -1435,13 +1524,13 @@ function renderComboItem(item){
   if(!item) return '';
   const icon = categoryIcons[item.category] || categoryIcons.ust_giyim;
   const photo = item.image_url
-    ? `<img src="${item.image_url}" alt="${item.name}">`
+    ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}">`
     : icon;
   return `
     <div class="combo-item">
       <div class="combo-photo">${photo}</div>
       <p class="combo-label">${categoryLabels[item.category] || ''}</p>
-      <p class="combo-name">${item.name}</p>
+      <p class="combo-name">${escapeHtml(item.name)}</p>
     </div>
   `;
 }
@@ -1498,11 +1587,16 @@ const submitBtn     = document.getElementById('submitAddBtn');
 const categorySeg   = document.getElementById('categorySegmented');
 const colorSeg      = document.getElementById('colorPicker');
 const colorLabelEl  = document.getElementById('colorFieldLabel');
+const fieldPhotoCam = document.getElementById('fieldPhotoCam');
+const fieldPattern  = document.getElementById('fieldPattern');
+const fieldStyle    = document.getElementById('fieldStyle');
+const fieldDesc     = document.getElementById('fieldDesc');
+const aiStatusEl    = document.getElementById('aiStatus');
 const toastEl       = document.getElementById('toast');
 
 let selectedCategory = null;
 let selectedColor = null;
-let selectedPhotoFile = null;
+let selectedColorHex = null;
 const emptyThumbSvg = photoThumb.innerHTML;
 
 function showToast(msg, isError = false){
@@ -1512,6 +1606,267 @@ function showToast(msg, isError = false){
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => toastEl.classList.remove('show'), 3200);
 }
+
+
+/* ============================================================
+   ADIM 3 — YAPAY ZEKÂ İLE FOTOĞRAFTAN KIYAFET TANIMA
+   Akış: fotoğraf seç → küçült → servise gönder → form otomatik dolsun
+         → SEN kontrol edip Kaydet'e basarsın (onay olmadan kayıt yok).
+   ============================================================ */
+const AI_FUNCTION = 'rapid-api';  // Supabase > Edge Functions listesindeki adresin son kısmı (.../functions/v1/rapid-api)
+const AI_ENDPOINT = `${SUPABASE_URL}/functions/v1/${AI_FUNCTION}`;
+const AI_MIN_CONFIDENCE = 0.6;     // altındaysa "emin değilim" uyarısı
+const AI_TIMEOUT_MS = 40000;
+const PHOTO_MAX_SIDE = 1280;       // yüklenen fotoğrafın en uzun kenarı (hız + depolama tasarrufu)
+
+const COLOR_HEX = {
+  siyah:'#222222', beyaz:'#fafafa', gri:'#9e9e9e', bej:'#d9c9a3', krem:'#f3e9d2',
+  lacivert:'#1f3a5f', mavi:'#3b6ea5', kirmizi:'#c0392b', yesil:'#4f7942', sari:'#e0b93c',
+  mor:'#7d5ba6', pembe:'#e08ab0', turuncu:'#d97a3c', bordo:'#722f37', kahverengi:'#6b4423', haki:'#7d7c4a',
+};
+
+function escapeHtml(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, ch => (
+    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]
+  ));
+}
+
+function blobToBase64(blob){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(new Error('Fotoğraf okunamadı.'));
+    r.readAsDataURL(blob);
+  });
+}
+
+async function loadBitmap(file){
+  if(window.createImageBitmap){
+    try{ return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch(_){ /* eski tarayıcı: aşağıdaki yönteme düş */ }
+  }
+  return await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload  = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bu fotoğraf biçimi okunamadı (JPEG veya PNG dene).')); };
+    img.src = url;
+  });
+}
+
+/* Fotoğrafı küçültüp JPEG'e çevirir: hem yapay zekâya hem depolamaya bu hafif sürüm gider */
+async function preparePhoto(file){
+  const bmp = await loadBitmap(file);
+  const w0 = bmp.width || bmp.naturalWidth;
+  const h0 = bmp.height || bmp.naturalHeight;
+  if(!w0 || !h0) throw new Error('Fotoğraf boyutu okunamadı.');
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';           // şeffaf PNG'ler için beyaz zemin
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0, w, h);
+  if(bmp.close) bmp.close();
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob(b => b ? resolve(b) : reject(new Error('Fotoğraf küçültülemedi.')), 'image/jpeg', 0.85));
+  return { blob, mime: 'image/jpeg', ext: 'jpg', base64: await blobToBase64(blob) };
+}
+
+async function callClothingAi(prepared){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
+  try{
+    const res = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({ image_base64: prepared.base64, mime_type: prepared.mime }),
+      signal: ctrl.signal,
+    });
+    let json = null;
+    try{ json = await res.json(); }catch(_){ /* JSON değil */ }
+    if(!res.ok || !json || json.ok !== true){
+      const e = new Error((json && json.message) || `Yapay zekâ servisi hata verdi (${res.status}).`);
+      e.code = json && json.error;
+      throw e;
+    }
+    return json; // { ok, item, model }
+  }catch(e){
+    if(e && e.name === 'AbortError'){ const t = new Error('Yapay zekâ zamanında cevap vermedi.'); t.code = 'timeout'; throw t; }
+    if(e instanceof TypeError){ const t = new Error('Servise ulaşılamadı (internet bağlantını kontrol et).'); t.code = 'network'; throw t; }
+    throw e;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+function setAiStatus(form, state, text, withRetry){
+  const el = form.statusEl;
+  el.textContent = '';
+  if(!state){ el.hidden = true; el.className = 'ai-status'; return; }
+  el.hidden = false;
+  el.className = 'ai-status is-' + state;
+  if(state === 'loading'){
+    const sp = document.createElement('span'); sp.className = 'ai-spinner'; sp.setAttribute('aria-hidden','true'); el.appendChild(sp);
+  }
+  const t = document.createElement('span'); t.textContent = text; el.appendChild(t);
+  if(withRetry){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ai-retry'; b.textContent = 'Tekrar dene'; el.appendChild(b);
+  }
+}
+
+function getFormCategory(form){ return form.kind === 'add' ? selectedCategory : editSelectedCategory; }
+function getFormColor(form){ return form.kind === 'add' ? selectedColor : editSelectedColor; }
+
+function setCategoryValue(form, cat){
+  if(form.kind === 'add') selectedCategory = cat; else editSelectedCategory = cat;
+  document.querySelectorAll(form.catSel).forEach(b => b.classList.toggle('is-active', b.dataset.category === cat));
+}
+function setColorValue(form, color, hex){
+  const h = hex || (color ? COLOR_HEX[color] : null) || null;
+  if(form.kind === 'add'){ selectedColor = color || null; selectedColorHex = h; }
+  else { editSelectedColor = color || null; editSelectedColorHex = h; }
+  document.querySelectorAll(form.colSel).forEach(b => b.classList.toggle('is-active', (b.dataset.color || null) === (color || null)));
+  form.colorLabel.textContent = colorFieldLabelText(color || null);
+}
+
+/* Yapay zekâ sonucunu forma yazar. overwrite=false ise kullanıcının elle yazdığı alanlara dokunmaz. */
+function applyAiItem(form, item, overwrite){
+  const E = form.els;
+  const fill = (key, el, val) => {
+    if(val == null || val === '') return;
+    if(overwrite || !el.value.trim() || form.aiFilled.has(key)){
+      el.value = val;
+      el.classList.add('ai-filled');
+      form.aiFilled.add(key);
+    }
+  };
+  fill('name', E.name, item.name);
+  fill('subtype', E.subtype, item.subtype);
+  fill('desc', E.desc, item.description);
+  fill('pattern', E.pattern, item.pattern);
+  fill('style', E.style, item.style);
+  if(item.category && (overwrite || !getFormCategory(form) || form.aiFilled.has('category'))){
+    setCategoryValue(form, item.category); form.aiFilled.add('category');
+  }
+  if(item.color && (overwrite || !getFormColor(form) || form.aiFilled.has('color'))){
+    setColorValue(form, item.color, item.color_hex); form.aiFilled.add('color');
+  }
+}
+
+async function runAiAnalysis(form, opts){
+  const overwrite = !!(opts && opts.overwrite);
+  if(!form.prepared){ setAiStatus(form, 'error', 'Önce bir fotoğraf seç.', false); return; }
+  const token = ++form.token;
+  form.onBusy(true);
+  setAiStatus(form, 'loading', '✨ Yapay zekâ kıyafeti inceliyor…', false);
+  try{
+    const out = await callClothingAi(form.prepared);
+    if(token !== form.token) return;            // bu arada fotoğraf değişti / pencere kapandı
+    applyAiItem(form, out.item, overwrite);
+    form.result = { confidence: out.item.confidence, model: out.model, analyzed_at: new Date().toISOString() };
+    form.failed = false;
+    const pct = Math.round((Number(out.item.confidence) || 0) * 100);
+    if((Number(out.item.confidence) || 0) < AI_MIN_CONFIDENCE){
+      setAiStatus(form, 'warn', `✨ Doldurdum ama emin değilim (%${pct}). Lütfen alanları kontrol et.`, false);
+    }else{
+      setAiStatus(form, 'ok', `✨ Yapay zekâ forma doldurdu (%${pct} emin). Kontrol edip Kaydet'e bas.`, false);
+    }
+  }catch(err){
+    if(token !== form.token) return;
+    form.result = null; form.failed = true;
+    setAiStatus(form, 'error', `Analiz yapılamadı: ${err.message} Formu elle doldurabilirsin.`, true);
+  }finally{
+    if(token === form.token) form.onBusy(false);
+  }
+}
+
+function extOf(file){
+  const m = /\.([a-z0-9]{2,5})$/i.exec(file.name || '');
+  return m ? m[1].toLowerCase() : 'jpg';
+}
+
+async function handlePhotoPicked(form, file){
+  if(!file) return;
+  const token = ++form.token;
+  form.prepared = null; form.result = null; form.failed = false;
+  form.thumbEl.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="önizleme">`;
+  form.dropTextEl.textContent = file.name || 'Fotoğraf';
+  setAiStatus(form, 'loading', 'Fotoğraf hazırlanıyor…', false);
+  form.onBusy(true);
+  try{
+    const prepared = await preparePhoto(file);
+    if(token !== form.token) return;
+    form.prepared = prepared;
+    form.uploadable = { blob: prepared.blob, ext: prepared.ext };
+  }catch(err){
+    if(token !== form.token) return;
+    form.uploadable = { blob: file, ext: extOf(file) };      // küçültülemediyse orijinali yükle
+    setAiStatus(form, 'error', `${err.message} Fotoğraf yine de kaydedilir; formu elle doldur.`, false);
+    form.onBusy(false);
+    return;
+  }
+  if(form.autoRun){
+    await runAiAnalysis(form, { overwrite: false });
+  }else{
+    setAiStatus(form, 'ok', 'Fotoğraf hazır. İstersen "✨ Fotoğraftan AI ile doldur"a bas.', false);
+    form.onBusy(false);
+  }
+}
+
+function resetAiForm(form){
+  form.token++;
+  form.prepared = null; form.uploadable = null; form.result = null; form.failed = false;
+  form.aiFilled.clear();
+  setAiStatus(form, null);
+  Object.values(form.els).forEach(el => el.classList.remove('ai-filled'));
+  form.onBusy(false);
+}
+
+function wireAiForm(form){
+  // Kullanıcı bir alanı elle değiştirirse "AI yazdı" işaretini kaldır
+  Object.entries(form.els).forEach(([key, el]) => {
+    const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(evt, () => { el.classList.remove('ai-filled'); form.aiFilled.delete(key); });
+  });
+  form.statusEl.addEventListener('click', (e) => {
+    if(e.target.closest('.ai-retry')) runAiAnalysis(form, { overwrite: form.kind === 'edit' });
+  });
+}
+
+/* Sütunlar yoksa (migration_01.sql çalışmamışsa) eski alanlarla kaydetmeyi dene */
+function isMissingColumnError(err){
+  return !!err && (err.code === 'PGRST204' || /column|schema cache/i.test(err.message || ''));
+}
+async function uploadPhoto(up){
+  const path = `${crypto.randomUUID()}.${up.ext}`;
+  const { error } = await supabaseClient.storage.from('clothes-images').upload(path, up.blob, { contentType: up.blob.type || 'image/jpeg' });
+  if(error) throw error;
+  return supabaseClient.storage.from('clothes-images').getPublicUrl(path).data.publicUrl;
+}
+function aiPayload(form, colorHex, withStatus){
+  const E = form.els;
+  const out = {
+    color_hex: colorHex || null,
+    pattern: E.pattern.value || null,
+    style: E.style.value || null,
+    description: E.desc.value.trim() || null,
+  };
+  if(form.result){ out.ai_status = 'done'; out.ai_meta = form.result; }
+  else if(withStatus){ out.ai_status = form.failed ? 'failed' : 'none'; }
+  return out;
+}
+
+const addAi = {
+  kind:'add', token:0, prepared:null, uploadable:null, result:null, failed:false, autoRun:true,
+  aiFilled:new Set(),
+  statusEl: aiStatusEl, thumbEl: photoThumb, dropTextEl: photoDropText,
+  catSel:'#categorySegmented button', colSel:'#colorPicker .color-swatch', colorLabel: colorLabelEl,
+  els:{ name: fieldName, subtype: fieldSubtype, desc: fieldDesc, pattern: fieldPattern, style: fieldStyle },
+  onBusy(b){ submitBtn.disabled = b; submitBtn.textContent = b ? 'Bekleyin...' : 'Kaydet'; },
+};
 
 function openModal(){
   overlay.classList.add('open');
@@ -1523,7 +1878,8 @@ function closeModal(){
   addForm.reset();
   selectedCategory = null;
   selectedColor = null;
-  selectedPhotoFile = null;
+  selectedColorHex = null;
+  resetAiForm(addAi);
   photoThumb.innerHTML = emptyThumbSvg;
   photoDropText.textContent = 'Fotoğraf seçmek için dokun';
   formNote.textContent = 'Kaydedince kıyafet "Dolapta" durumuyla eklenecek.';
@@ -1542,6 +1898,7 @@ categorySeg.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if(!btn) return;
   selectedCategory = btn.dataset.category;
+  addAi.aiFilled.delete('category');
   document.querySelectorAll('#categorySegmented button').forEach(b => b.classList.remove('is-active'));
   btn.classList.add('is-active');
 });
@@ -1550,18 +1907,20 @@ colorSeg.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if(!btn) return;
   selectedColor = btn.dataset.color || null;
+  selectedColorHex = selectedColor ? COLOR_HEX[selectedColor] : null;
+  addAi.aiFilled.delete('color');
   document.querySelectorAll('#colorPicker .color-swatch').forEach(b => b.classList.remove('is-active'));
   btn.classList.add('is-active');
   colorLabelEl.textContent = colorFieldLabelText(selectedColor);
 });
 
-fieldPhoto.addEventListener('change', () => {
-  const file = fieldPhoto.files && fieldPhoto.files[0];
-  if(!file) return;
-  selectedPhotoFile = file;
-  const url = URL.createObjectURL(file);
-  photoThumb.innerHTML = `<img src="${url}" alt="önizleme">`;
-  photoDropText.textContent = file.name;
+wireAiForm(addAi);
+[fieldPhoto, fieldPhotoCam].forEach(input => {
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    input.value = '';                       // aynı fotoğrafı tekrar seçebilmek için
+    handlePhotoPicked(addAi, file);
+  });
 });
 
 addForm.addEventListener('submit', async (e) => {
@@ -1579,33 +1938,25 @@ addForm.addEventListener('submit', async (e) => {
   let imageUrl = null;
 
   try{
+    const base = { name, category: selectedCategory, subtype, color: selectedColor, status: 'dolapta' };
+    const extra = aiPayload(addAi, selectedColorHex, true);
     if(dbConnected){
-      if(selectedPhotoFile){
-        const ext = selectedPhotoFile.name.split('.').pop();
-        const path = `${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabaseClient
-          .storage
-          .from('clothes-images')
-          .upload(path, selectedPhotoFile);
-        if(uploadError) throw uploadError;
-        const { data: pub } = supabaseClient.storage.from('clothes-images').getPublicUrl(path);
-        imageUrl = pub.publicUrl;
+      if(addAi.uploadable) imageUrl = await uploadPhoto(addAi.uploadable);
+      let { data, error } = await supabaseClient.from('clothes')
+        .insert({ ...base, image_url: imageUrl, ...extra }).select().single();
+      if(error && isMissingColumnError(error)){
+        // Veritabanında yeni sütunlar yok: eski alanlarla kaydet ve uyar
+        ({ data, error } = await supabaseClient.from('clothes')
+          .insert({ ...base, image_url: imageUrl }).select().single());
+        if(!error) showToast('⚠️ Kaydedildi ama veritabanında yeni sütunlar yok (migration_01.sql çalıştır).', true);
+      }else if(!error){
+        showToast('✅ Kıyafet eklendi ve Supabase\'e kaydedildi.');
       }
-      const { data, error } = await supabaseClient
-        .from('clothes')
-        .insert({ name, category: selectedCategory, subtype, color: selectedColor, image_url: imageUrl, status: 'dolapta' })
-        .select()
-        .single();
       if(error) throw error;
       mockClothes.unshift(data);
-      showToast('✅ Kıyafet eklendi ve Supabase\'e kaydedildi.');
     } else {
-      if(selectedPhotoFile){ imageUrl = URL.createObjectURL(selectedPhotoFile); }
-      const localItem = {
-        id: Date.now(),
-        name, category: selectedCategory, subtype, color: selectedColor, image_url: imageUrl, status: 'dolapta'
-      };
-      mockClothes.unshift(localItem);
+      if(addAi.uploadable){ imageUrl = URL.createObjectURL(addAi.uploadable.blob); }
+      mockClothes.unshift({ id: Date.now(), ...base, image_url: imageUrl, ...extra });
       showToast('⚠️ Supabase bağlı değil, kıyafet sadece geçici olarak eklendi.', true);
     }
     const activeFilter = document.querySelector('.tab.active').dataset.filter;
@@ -1700,11 +2051,25 @@ const submitEditBtn        = document.getElementById('submitEditBtn');
 const categorySegEdit      = document.getElementById('categorySegmentedEdit');
 const colorSegEdit         = document.getElementById('colorPickerEdit');
 const colorLabelElEdit     = document.getElementById('colorFieldLabelEdit');
+const fieldPatternEdit     = document.getElementById('fieldPatternEdit');
+const fieldStyleEdit       = document.getElementById('fieldStyleEdit');
+const fieldDescEdit        = document.getElementById('fieldDescEdit');
+const aiStatusEditEl       = document.getElementById('aiStatusEdit');
 
 let editSelectedCategory = null;
 let editSelectedColor = null;
-let editSelectedPhotoFile = null;
+let editSelectedColorHex = null;
 const emptyThumbEditSvg = photoThumbEdit.innerHTML;
+
+const editAi = {
+  kind:'edit', token:0, prepared:null, uploadable:null, result:null, failed:false, autoRun:false,
+  aiFilled:new Set(),
+  statusEl: aiStatusEditEl, thumbEl: photoThumbEdit, dropTextEl: photoDropTextEdit,
+  catSel:'#categorySegmentedEdit button', colSel:'#colorPickerEdit .color-swatch', colorLabel: colorLabelElEdit,
+  els:{ name: fieldNameEdit, subtype: fieldSubtypeEdit, desc: fieldDescEdit, pattern: fieldPatternEdit, style: fieldStyleEdit },
+  onBusy(b){ submitEditBtn.disabled = b; document.getElementById('aiFillEditBtn').disabled = b; submitEditBtn.textContent = b ? 'Bekleyin...' : 'Kaydet'; },
+};
+wireAiForm(editAi);
 
 function openEditModal(item){
   editItemIdField.value = item.id;
@@ -1712,7 +2077,11 @@ function openEditModal(item){
   fieldSubtypeEdit.value = item.subtype || '';
   editSelectedCategory = item.category || null;
   editSelectedColor = item.color || null;
-  editSelectedPhotoFile = null;
+  editSelectedColorHex = item.color_hex || (item.color ? COLOR_HEX[item.color] : null) || null;
+  resetAiForm(editAi);
+  fieldPatternEdit.value = item.pattern || '';
+  fieldStyleEdit.value = item.style || '';
+  fieldDescEdit.value = item.description || '';
   formNoteEdit.textContent = 'Değişiklikler kaydedilince tüm cihazlarda güncellenecek.';
   formNoteEdit.classList.remove('error');
 
@@ -1750,6 +2119,7 @@ categorySegEdit.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if(!btn) return;
   editSelectedCategory = btn.dataset.category;
+  editAi.aiFilled.delete('category');
   document.querySelectorAll('#categorySegmentedEdit button').forEach(b => b.classList.remove('is-active'));
   btn.classList.add('is-active');
 });
@@ -1758,6 +2128,8 @@ colorSegEdit.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if(!btn) return;
   editSelectedColor = btn.dataset.color || null;
+  editSelectedColorHex = editSelectedColor ? COLOR_HEX[editSelectedColor] : null;
+  editAi.aiFilled.delete('color');
   document.querySelectorAll('#colorPickerEdit .color-swatch').forEach(b => b.classList.remove('is-active'));
   btn.classList.add('is-active');
   colorLabelElEdit.textContent = colorFieldLabelText(editSelectedColor);
@@ -1765,11 +2137,36 @@ colorSegEdit.addEventListener('click', (e) => {
 
 fieldPhotoEdit.addEventListener('change', () => {
   const file = fieldPhotoEdit.files && fieldPhotoEdit.files[0];
-  if(!file) return;
-  editSelectedPhotoFile = file;
-  const url = URL.createObjectURL(file);
-  photoThumbEdit.innerHTML = `<img src="${url}" alt="önizleme">`;
-  photoDropTextEdit.textContent = file.name;
+  fieldPhotoEdit.value = '';
+  handlePhotoPicked(editAi, file);          // autoRun=false: sadece hazırlar, AI düğmeyle çalışır
+});
+
+async function fetchImageAsFile(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('Mevcut fotoğraf indirilemedi.');
+  const b = await r.blob();
+  return new File([b], 'foto', { type: b.type || 'image/jpeg' });
+}
+
+document.getElementById('aiFillEditBtn').addEventListener('click', async () => {
+  const item = mockClothes.find(c => String(c.id) === String(editItemIdField.value));
+  if(!editAi.prepared){
+    if(!item || !item.image_url){ setAiStatus(editAi, 'error', 'Önce bir fotoğraf ekle.', false); return; }
+    const token = ++editAi.token;
+    setAiStatus(editAi, 'loading', 'Fotoğraf hazırlanıyor…', false);
+    editAi.onBusy(true);
+    try{
+      const prepared = await preparePhoto(await fetchImageAsFile(item.image_url));
+      if(token !== editAi.token) return;
+      editAi.prepared = prepared;           // sadece analiz içindir; yeniden yüklenmez (uploadable boş kalır)
+    }catch(err){
+      if(token !== editAi.token) return;
+      setAiStatus(editAi, 'error', err.message, false);
+      editAi.onBusy(false);
+      return;
+    }
+  }
+  await runAiAnalysis(editAi, { overwrite: true });   // düzenlemede kullanıcı özellikle istedi: alanların üzerine yaz
 });
 
 editForm.addEventListener('submit', async (e) => {
@@ -1791,33 +2188,27 @@ editForm.addEventListener('submit', async (e) => {
   let imageUrl = item.image_url || null;
 
   try{
+    const base = { name, category: editSelectedCategory, subtype, color: editSelectedColor };
+    const extra = aiPayload(editAi, editSelectedColorHex, false);
     if(dbConnected){
-      if(editSelectedPhotoFile){
-        const ext = editSelectedPhotoFile.name.split('.').pop();
-        const path = `${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabaseClient
-          .storage
-          .from('clothes-images')
-          .upload(path, editSelectedPhotoFile);
-        if(uploadError) throw uploadError;
-        const { data: pub } = supabaseClient.storage.from('clothes-images').getPublicUrl(path);
-        imageUrl = pub.publicUrl;
+      if(editAi.uploadable) imageUrl = await uploadPhoto(editAi.uploadable);
+      let { data, error } = await supabaseClient.from('clothes')
+        .update({ ...base, image_url: imageUrl, ...extra }).eq('id', id).select().single();
+      if(error && isMissingColumnError(error)){
+        ({ data, error } = await supabaseClient.from('clothes')
+          .update({ ...base, image_url: imageUrl }).eq('id', id).select().single());
+        if(!error) showToast('⚠️ Kaydedildi ama veritabanında yeni sütunlar yok (migration_01.sql çalıştır).', true);
+      }else if(!error){
+        showToast('✅ Değişiklikler kaydedildi.');
       }
-      const { data, error } = await supabaseClient
-        .from('clothes')
-        .update({ name, category: editSelectedCategory, subtype, color: editSelectedColor, image_url: imageUrl })
-        .eq('id', id)
-        .select()
-        .single();
       if(error) throw error;
       const idx = mockClothes.findIndex(c => String(c.id) === String(id));
       if(idx !== -1) mockClothes[idx] = data;
-      showToast('✅ Değişiklikler kaydedildi.');
     } else {
-      if(editSelectedPhotoFile){ imageUrl = URL.createObjectURL(editSelectedPhotoFile); }
+      if(editAi.uploadable){ imageUrl = URL.createObjectURL(editAi.uploadable.blob); }
       const idx = mockClothes.findIndex(c => String(c.id) === String(id));
       if(idx !== -1){
-        mockClothes[idx] = { ...mockClothes[idx], name, category: editSelectedCategory, subtype, color: editSelectedColor, image_url: imageUrl };
+        mockClothes[idx] = { ...mockClothes[idx], ...base, image_url: imageUrl, ...extra };
       }
       showToast('⚠️ Supabase bağlı değil, değişiklik geçici.', true);
     }

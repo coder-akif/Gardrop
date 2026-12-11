@@ -15,7 +15,9 @@ if (!url || !anon) { console.error("index.html içinde SUPABASE_URL / ANON_KEY b
 const mime = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" }[extname(file).toLowerCase()];
 if (!mime) { console.error("Sadece jpg, png veya webp."); process.exit(1); }
 
-const res = await fetch(`${url}/functions/v1/analyze-clothing`, {
+// Panelden yüklenen fonksiyonun adresi "rapid-api" (panel varsayılanı). Farklıysa: AI_FN=ad node scripts/test-analyze.mjs foto.jpg
+const FN = process.env.AI_FN || "rapid-api";
+const res = await fetch(`${url}/functions/v1/${FN}`, {
   method: "POST",
   headers: { "Content-Type": "application/json", apikey: anon, Authorization: `Bearer ${anon}` },
   body: JSON.stringify({ image_base64: readFileSync(file).toString("base64"), mime_type: mime }),

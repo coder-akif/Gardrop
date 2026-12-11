@@ -111,11 +111,31 @@ Secret değiştirince yeniden yayınlamak gerekmez.
 | `Access token not provided` / login hatası | `supabase login` çalıştır |
 | Deploy'da `Docker` hatası | Betik otomatik `--use-api` ile tekrar dener |
 | Config/`config.toml` hatası | Klasörde `supabase init` çalıştır (sorulara Enter), sonra `config.toml`'e şunu ekle: `[functions.analyze-clothing]` + `verify_jwt = true`; betiği tekrar çalıştır |
+| Test: `HTTP 404 NOT_FOUND` | Servis yüklenmemiş. Güncel `kur.ps1` ile tekrar dene; sonunda `OK  Servis yayinda` görmelisin. Olmazsa Plan B. |
 | Test: `HTTP 401` | `index.html` içindeki anon anahtar eski/bozuk olabilir; bana yaz |
 | Test: `HTTP 429 quota` | Gemini ücretsiz kotası dolu; birkaç dakika sonra dene veya `GEMINI_MODEL` değiştir |
 | Test: `HTTP 500 anahtar ayarlı değil` | Betik secrets adımını tamamlamamış; `supabase secrets list --project-ref rejwihnijceusztpggng` ile `GEMINI_API_KEY` var mı bak, yoksa betiği tekrar çalıştır |
 | Test: `HTTP 503` | Gemini geçici yanıt vermedi; tekrar dene. Hata ayrıntısı: Supabase paneli → **Edge Functions → analyze-clothing → Logs** |
 | Yanlış kategori/renk | Normal olabilir; örnekleri bana yaz, talimatı iyileştiririm |
+
+## ⚠️ Supabase CLI v3 notu (güncelleme)
+
+Supabase CLI 2 Kasım 2026'da **v3**'e geçti. Değişen şeyler: `--project-ref` yerine `--remote`, ve Supabase'de değişiklik yapan her komut artık **onay istiyor (varsayılan "Hayır")**; onay verilemezse `--yes` gerekiyor. İlk `kur.ps1` bunu bilmediği için servisi yüklemeden "Bitti" demişti (test: `HTTP 404 NOT_FOUND`). **Güncel betik** sürümü kendisi algılar, `--yes`/`--remote` ekler ve sonunda gerçekten yayında mı diye kontrol edip `OK` / `HATA` yazar.
+
+## Plan B — CLI olmadan, Supabase panelinden (en garantisi)
+
+Betik yine olmazsa servisi doğrudan panelden yükle. Terminal gerekmez:
+
+1. supabase.com → projen → sol menü **Edge Functions**.
+2. **Deploy a new function → Via Editor** (adı birebir: `analyze-clothing`).
+3. Editördeki örnek kodu sil. `dashboard/analyze-clothing.single.ts` dosyasını Not Defteri ile aç, **hepsini** kopyalayıp editöre yapıştır → **Deploy**.
+4. Edge Functions sayfasında **Secrets** bölümüne gir → iki gizli bilgi ekle:
+   - `GEMINI_API_KEY` = Gemini anahtarın
+   - `ALLOWED_ORIGIN` = `https://gardroppakif.netlify.app`
+5. Fonksiyon ayarlarında **Verify JWT** açık kalsın.
+6. Test: `node scripts\test-analyze.mjs "foto.jpg"`
+
+(Panel ekranları zamanla değişebilir; buton adları farklıysa ekran görüntüsü at.)
 
 ## Güvenlik özeti
 - Gemini anahtarı yalnızca Supabase Secrets'ta.
