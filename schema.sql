@@ -10,8 +10,17 @@ create table if not exists public.clothes (
   name        text not null,
   category    text not null check (category in ('ust_giyim','alt_giyim','ayakkabi','dis_giyim','kislik')),
   subtype     text,
+  color       text check (color is null or color in (
+                'siyah','beyaz','gri','bej','krem','lacivert','mavi','kirmizi','yesil',
+                'sari','mor','pembe','turuncu','bordo','kahverengi','haki')),
+  color_hex   text check (color_hex is null or color_hex ~ '^#[0-9a-fA-F]{6}$'),
+  pattern     text check (pattern is null or pattern in ('duz','cizgili','kareli','desenli','baskili')),
+  style       text check (style is null or style in ('gunluk','sik','spor','ofis')),
+  description text,
   image_url   text,
   status      text not null default 'dolapta' check (status in ('dolapta','kirlide','makinede')),
+  ai_meta     jsonb,
+  ai_status   text not null default 'none' check (ai_status in ('none','pending','done','failed')),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -96,10 +105,15 @@ create policy "clothes_images_delete"
   using (bucket_id = 'clothes-images');
 
 -- ============================================================
--- 6) ZATEN KURULU BİR TABLON VARSA (bu dosyayı daha önce çalıştırdıysan):
--- Sadece "Kışlık" kategorisini eklemek için bu iki satırı ayrıca
--- çalıştırman yeterli, yukarıdaki her şeyi tekrar çalıştırmana gerek yok.
+-- 6) ZATEN KURULU BİR VERİTABANIN VARSA:
+-- Bu dosyayı baştan çalıştırma. Onun yerine sadece
+--   migrations/migration_01.sql
+-- dosyasını çalıştır (mevcut verini silmeden yeni sütunları ekler).
+--
+-- Kategori anlamları:
+--   ust_giyim : ince/orta üstler — tişört, gömlek, polo, bluz
+--   kislik    : kalın üstler — sweatshirt, hoodie, kazak, hırka, polar
+--   alt_giyim : pantolon, jean, şort, etek
+--   ayakkabi  : ayakkabı, sneaker, bot, terlik
+--   dis_giyim : ceket, mont, kaban, palto, yağmurluk
 -- ============================================================
-alter table public.clothes drop constraint if exists clothes_category_check;
-alter table public.clothes add constraint clothes_category_check
-  check (category in ('ust_giyim','alt_giyim','ayakkabi','dis_giyim','kislik'));

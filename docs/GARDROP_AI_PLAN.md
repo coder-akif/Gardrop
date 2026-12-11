@@ -1,0 +1,89 @@
+# 👗 Dijital Gardırop — Yapay Zekâ Güncelleme Planı (v2)
+
+> **Revizyon:** "Sıcak tutar / sıcaklık puanı" mantığı kaldırıldı. Kombin kararını kural motoru değil **yapay zekâ**, senin yazdığın cümleye göre verecek:
+> *"Bugün hava soğuk, arkadaşımla buluşacağım"* → bir kombin. *"Bugün hava sıcak, arkadaşımın evine gideceğim"* → başka bir kombin.
+
+## Hedef
+
+1. **Fotoğrafı at → AI kategorize edip dolaba eklesin** (mevcut kıyafetlerle aynı yapıda; sen onaylayınca kaydedilir).
+2. **Kombini cümleyle iste → AI dolabındaki temiz kıyafetlerden seçsin** ve nedenini kısaca söylesin.
+
+## Kategoriler (netleşti)
+
+| Kategori | İçine girenler |
+|---|---|
+| `ust_giyim` | İnce/orta üstler: tişört, gömlek, polo, bluz |
+| `kislik` | **Kalın üstler:** sweatshirt, hoodie, kazak, hırka, polar |
+| `alt_giyim` | Pantolon, jean, şort, etek |
+| `ayakkabi` | Ayakkabı, sneaker, bot, terlik |
+| `dis_giyim` | Ceket, mont, kaban, palto, yağmurluk |
+
+Kombin = **bir üst** (`ust_giyim` *veya* `kislik`) + **bir alt** + ayakkabı (varsa) + gerekirse dış giyim. Hangisinin seçileceğine AI karar verir.
+
+## Mimari
+
+```
+📱 Fotoğraf ──► küçült ──► Storage (image_url)
+                  └──► [Edge Function: analyze-clothing] ──► Claude (görsel)
+                         → kategori, tür, renk, desen, stil, kısa açıklama
+                  └──► Onay formu (sen düzeltip onaylarsın) ──► clothes tablosu
+
+"Bugün hava soğuk, arkadaşımla buluşacağım"
+   └──► [Edge Function: suggest-outfit] ──► Claude (metin)
+          girdi: cümlen + temiz kıyafetlerin metin özeti
+          çıktı: seçilen kıyafet ID'leri + kısa gerekçe
+   └──► Kombin ekranı (mevcut tasarım)
+```
+Anthropic API anahtarı yalnızca Supabase Secrets'ta durur; tarayıcıya hiç gelmez.
+
+## Veritabanına eklenen alanlar (Adım 1)
+
+`color`, `color_hex`, `pattern`, `style`, `description` (kısa serbest açıklama: *"kalın örgü boğazlı kazak"*), `ai_meta`, `ai_status`.
+`description` sayesinde AI, "bu kıyafet kalın mı ince mi" bilgisini puan/kural olmadan, düz metin olarak bilir ve cümlene göre kendisi yorumlar.
+
+---
+
+## Adımlar
+
+> Her adımın sonunda sana **o adımın `.md` dosyası + projenin tüm güncel dosyaları** verilir. Çalışmadan sonrakine geçilmez.
+
+### ADIM 1 — Hazırlık ve Veritabanı ✅ (v2, bu pakette)
+Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
+
+### ADIM 2 — AI Analiz Servisi (`analyze-clothing`)
+- Supabase Edge Function + gizli API anahtarı (Secrets), CORS sadece Netlify adresin.
+- Claude'a fotoğraf + talimat → zorunlu JSON: `name, category, subtype, color, color_hex, pattern, style, description, confidence`.
+- Sunucuda doğrulama (geçersiz kategori/renk düzeltilir), boyut ve günlük çağrı limiti.
+
+### ADIM 3 — Fotoğraftan Otomatik Ekleme
+- "＋ Ekle" → kamera/galeri → fotoğraf küçültülür → "✨ Analiz ediliyor…".
+- Form **otomatik dolar**; sen düzeltirsin; **"Onayla ve Kaydet"e basana kadar kaydedilmez**.
+- Hata/internet yoksa mevcut elle ekleme formu aynen çalışır.
+
+### ADIM 4 — Toplu Ekleme + Eski Dolabı Zenginleştirme
+- Birden çok fotoğrafı tek seferde at, liste hâlinde onayla.
+- "Dolabı yeniden analiz et": fotoğrafı olan eski kıyafetlerin yeni alanlarını (renk tonu, desen, stil, açıklama) doldurur. Mevcut isim/kategori/durumunu **ezmez** (önce sorar).
+
+### ADIM 5 — AI Stilist (cümleyle kombin) ⭐ ana özellik
+- Kombin ekranına bir yazı kutusu: *"Bugün nereye, hava nasıl?"* (+ hızlı örnek butonları).
+- İkinci Edge Function `suggest-outfit`: sadece **`dolapta` durumundaki** kıyafetlerin metin özeti gönderilir (kirli/makinedeki kıyafetler asla önerilmez).
+- Claude seçtiği kıyafetlerin **ID'lerini** + 1-2 cümle gerekçe döner; sunucu ID'leri doğrular (dolapta olmayan/uydurma kıyafet kabul edilmez).
+- "Başka öner" butonu: önceki öneriler hatırlanır, tekrar etmez.
+- Cümle yazmadan basılan eski **"Rastgele kombin"** butonu yedek olarak kalır.
+
+### ADIM 6 — Yerel Yedek Motoru Güncelleme
+- AI'a ulaşılamazsa devreye giren mevcut renk-uyum motorunu yeni alanlara uyarlama: `kislik` artık üst parça olarak seçilebilir, iki desenli parça çakışması, `color_hex` ile daha iyi renk uyumu.
+
+### ADIM 7 — Test, Hata Yönetimi, Maliyet
+- Bulanık/karanlık fotoğraf, çok kıyafetli fotoğraf, kıyafet olmayan görsel, çevrimdışı, aynı fotoğrafı iki kez analiz etmeme, günlük limit.
+
+### ADIM 8 — (Önerilir) Giriş Sistemi
+- Supabase Auth + `user_id` + sıkı RLS; AI servisinin yalnızca senin hesabınla çalışması.
+
+---
+
+## Başlamadan Gerekenler (Adım 2 için)
+
+1. Netlify site adresin
+2. `supabase --version` ve `supabase projects list` çıktıları
+3. Anthropic hesabında bakiye + API anahtarı oluşturulmuş mu (anahtarın kendisini yazma)
