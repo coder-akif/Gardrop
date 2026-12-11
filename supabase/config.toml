@@ -1,0 +1,5 @@
+# Supabase CLI proje ayarı (Dijital Gardırop)
+project_id = "rejwihnijceusztpggng"
+
+[functions.analyze-clothing]
+verify_jwt = true

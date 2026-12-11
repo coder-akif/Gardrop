@@ -24,17 +24,17 @@ Kombin = **bir üst** (`ust_giyim` *veya* `kislik`) + **bir alt** + ayakkabı (v
 
 ```
 📱 Fotoğraf ──► küçült ──► Storage (image_url)
-                  └──► [Edge Function: analyze-clothing] ──► Claude (görsel)
+                  └──► [Edge Function: analyze-clothing] ──► Google Gemini (görsel, ÜCRETSİZ katman)
                          → kategori, tür, renk, desen, stil, kısa açıklama
                   └──► Onay formu (sen düzeltip onaylarsın) ──► clothes tablosu
 
 "Bugün hava soğuk, arkadaşımla buluşacağım"
-   └──► [Edge Function: suggest-outfit] ──► Claude (metin)
+   └──► [Edge Function: suggest-outfit] ──► Google Gemini (metin, ÜCRETSİZ katman)
           girdi: cümlen + temiz kıyafetlerin metin özeti
           çıktı: seçilen kıyafet ID'leri + kısa gerekçe
    └──► Kombin ekranı (mevcut tasarım)
 ```
-Anthropic API anahtarı yalnızca Supabase Secrets'ta durur; tarayıcıya hiç gelmez.
+Gemini API anahtarı yalnızca Supabase Secrets'ta durur; tarayıcıya hiç gelmez.
 
 ## Veritabanına eklenen alanlar (Adım 1)
 
@@ -50,9 +50,10 @@ Anthropic API anahtarı yalnızca Supabase Secrets'ta durur; tarayıcıya hiç g
 ### ADIM 1 — Hazırlık ve Veritabanı ✅ (v2, bu pakette)
 Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
 
-### ADIM 2 — AI Analiz Servisi (`analyze-clothing`)
-- Supabase Edge Function + gizli API anahtarı (Secrets), CORS sadece Netlify adresin.
-- Claude'a fotoğraf + talimat → zorunlu JSON: `name, category, subtype, color, color_hex, pattern, style, description, confidence`.
+### ADIM 2 — AI Analiz Servisi (`analyze-clothing`) ✅ (hazırlandı)
+- Supabase Edge Function + gizli API anahtarı (Secrets), CORS sadece `https://gardroppakif.netlify.app`.
+- Sağlayıcı: **Google Gemini ücretsiz katman**. Model adı ayardan değişir; kota dolarsa otomatik sıradaki modele geçer.
+- Gemini'ye fotoğraf + talimat → zorunlu JSON: `name, category, subtype, color, color_hex, pattern, style, description, confidence`.
 - Sunucuda doğrulama (geçersiz kategori/renk düzeltilir), boyut ve günlük çağrı limiti.
 
 ### ADIM 3 — Fotoğraftan Otomatik Ekleme
@@ -67,7 +68,7 @@ Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
 ### ADIM 5 — AI Stilist (cümleyle kombin) ⭐ ana özellik
 - Kombin ekranına bir yazı kutusu: *"Bugün nereye, hava nasıl?"* (+ hızlı örnek butonları).
 - İkinci Edge Function `suggest-outfit`: sadece **`dolapta` durumundaki** kıyafetlerin metin özeti gönderilir (kirli/makinedeki kıyafetler asla önerilmez).
-- Claude seçtiği kıyafetlerin **ID'lerini** + 1-2 cümle gerekçe döner; sunucu ID'leri doğrular (dolapta olmayan/uydurma kıyafet kabul edilmez).
+- AI seçtiği kıyafetlerin **ID'lerini** + 1-2 cümle gerekçe döner; sunucu ID'leri doğrular (dolapta olmayan/uydurma kıyafet kabul edilmez).
 - "Başka öner" butonu: önceki öneriler hatırlanır, tekrar etmez.
 - Cümle yazmadan basılan eski **"Rastgele kombin"** butonu yedek olarak kalır.
 
@@ -82,8 +83,9 @@ Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
 
 ---
 
-## Başlamadan Gerekenler (Adım 2 için)
+## Ücretsiz çalışma notları
 
-1. Netlify site adresin
-2. `supabase --version` ve `supabase projects list` çıktıları
-3. Anthropic hesabında bakiye + API anahtarı oluşturulmuş mu (anahtarın kendisini yazma)
+- Gemini ücretsiz katmanının dakikalık/günlük limitleri vardır (AI Studio'da görünür). Günlük kullanım için yeter; toplu eklemede (Adım 4) istekler yavaş yavaş gönderilecek.
+- Ek koruma: sunucuda günlük genel sınır (varsayılan 150 analiz/gün).
+- Ücretsiz katmanda gönderilen içerik Google tarafından ürün geliştirmede kullanılabilir; şartları AI Studio'dan kontrol et. Fotoğraflarda yüz görünmesin.
+- Supabase ve Netlify ücretsiz planları yeterli.
