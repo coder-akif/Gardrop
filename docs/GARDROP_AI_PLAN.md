@@ -56,7 +56,7 @@ Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
 - Gemini'ye fotoğraf + talimat → zorunlu JSON: `name, category, subtype, color, color_hex, pattern, style, description, confidence`.
 - Sunucuda doğrulama (geçersiz kategori/renk düzeltilir), boyut ve günlük çağrı limiti.
 
-### ADIM 3 — Fotoğraftan Otomatik Ekleme
+### ADIM 3 — Fotoğraftan Otomatik Ekleme ✅ (hazırlandı)
 - "＋ Ekle" → kamera/galeri → fotoğraf küçültülür → "✨ Analiz ediliyor…".
 - Form **otomatik dolar**; sen düzeltirsin; **"Onayla ve Kaydet"e basana kadar kaydedilmez**.
 - Hata/internet yoksa mevcut elle ekleme formu aynen çalışır.
@@ -89,3 +89,26 @@ Proje temizliği, `schema.sql` düzeltmesi, `migration_01.sql`.
 - Ek koruma: sunucuda günlük genel sınır (varsayılan 150 analiz/gün).
 - Ücretsiz katmanda gönderilen içerik Google tarafından ürün geliştirmede kullanılabilir; şartları AI Studio'dan kontrol et. Fotoğraflarda yüz görünmesin.
 - Supabase ve Netlify ücretsiz planları yeterli.
+
+
+---
+
+## GÜNCEL YOL HARİTASI (v3) — site artık sadece "Gardırop + Kombin"
+
+Hedef uygulama: ürünler **beyaz zeminde**, kombinler **ürün kolajı**, **haftalık plan**, çamaşır takibi **yok**.
+
+| Adım | İçerik | Durum |
+|---|---|---|
+| 1 | Veritabanı genişletme | ✅ |
+| 2 | AI analiz servisi (Gemini, ücretsiz) | ✅ |
+| 3 | Fotoğraftan otomatik ekleme (onaylı) | ✅ |
+| 3B | Beyaz zeminli ürün fotoğrafı + durum sisteminin kaldırılması + kategori sekmeleri | ✅ (hazırlandı) |
+| 4 | Toplu ekleme + "Dolabı yeniden işle" (eskileri AI + beyaz zemin) | ⏳ |
+| 5 | Aksesuar kategorisi + AI Stilist (cümleyle kombin) | ⏳ |
+| 6 | Kombin kolajı + kombin kaydet + Favoriler | ⏳ |
+| 7 | Haftam: 4 haftalık plan, otomatik doldur, sürükle-bırak | ⏳ |
+| 8 | Yeni arayüz (sol menü: Bugün, Kombinler, Favoriler, Haftam, Dolabım) | ⏳ |
+| 9 | Test / hata yönetimi / maliyet | ⏳ |
+| 10 | Giriş sistemi | ⏳ |
+
+Not: "AI Stilist" artık dolaptaki **tüm** kıyafetlerden seçer (Dolapta/Kirli ayrımı yok).

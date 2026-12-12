@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script type="importmap">
+{ "imports": {
+  "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs",
+  "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.bundle.min.mjs"
+} }
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Gardırop — Dijital Dolap</title>
@@ -29,9 +35,9 @@
 
     --brass:      #C89B3C;   /* birincil vurgu — pirinç toka/düğme */
     --brass-ink:  #4A3A12;
-    --sage:       #6E8F6C;   /* dolapta / temiz */
-    --rust:       #B25539;   /* kirlide */
-    --denim:      #4C7A9E;   /* makinede */
+    --sage:       #6E8F6C;   /* başarılı / tamam */
+    --rust:       #B25539;   /* hata */
+    --denim:      #4C7A9E;   /* bilgi */
 
     --radius-tag: 14px;
     --radius-pill: 999px;
@@ -86,7 +92,7 @@
     outline: 2px solid var(--brass);
     outline-offset: 2px;
   }
-  button:focus-visible, .tab:focus-visible, .status-chip:focus-visible{
+  button:focus-visible, .tab:focus-visible{
     outline-offset: 1px;
   }
 
@@ -437,29 +443,22 @@
     .lightbox-caption{ font-size: 0.7rem; bottom: 14px; }
   }
 
-  .status-row{
-    display:flex;
-    gap:5px;
+  /* ---------- ARKA PLAN TEMİZLEME ---------- */
+  .bg-opt{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .bg-check{ display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
+  .bg-check input{ width:18px; height:18px; accent-color: var(--brass); }
+  .bg-toggle{ display:inline-flex; border:1px solid var(--surface-2); border-radius:999px; overflow:hidden; margin-top:6px; }
+  .bg-opt .bg-toggle{ margin-top:0; }
+  .bg-toggle[hidden]{ display:none; }
+  .bg-toggle button{ border:0; background:transparent; color: var(--muted); padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+  .bg-toggle button.is-active{ background: var(--brass); color: var(--ink); }
+  .photo-preview{
+    width:100%; max-width:260px; aspect-ratio:1 / 1; margin:10px auto 0;
+    background:#fff; border-radius:12px; border:1px solid var(--surface-2); overflow:hidden;
   }
-  .status-chip{
-    flex:1;
-    font-family: var(--font-display);
-    font-size:9px;
-    text-transform:uppercase;
-    letter-spacing:0.02em;
-    font-weight:600;
-    text-align:center;
-    padding: 6px 2px;
-    border-radius: var(--radius-pill);
-    border:1px solid var(--surface-2);
-    background: transparent;
-    color: var(--muted);
-    cursor:pointer;
-    transition: background .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .status-chip[data-state="dolapta"].is-active{ background: var(--sage); border-color: var(--sage); color:#fff; }
-  .status-chip[data-state="kirlide"].is-active{ background: var(--rust); border-color: var(--rust); color:#fff; }
-  .status-chip[data-state="makinede"].is-active{ background: var(--denim); border-color: var(--denim); color:#fff; }
+  .photo-preview[hidden]{ display:none; }
+  .photo-preview img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .card-photo img, .combo-photo img{ background:#fff; }
 
   /* ---------- + EKLE — YÜZEN BUTON ---------- */
   .fab{
@@ -796,11 +795,13 @@
 
     <nav class="rail">
       <div class="rail-line"></div>
-      <div class="tabs" id="tabs" role="tablist" aria-label="Kıyafet durumuna göre filtrele">
-        <button class="tab active" data-filter="tumu" role="tab" aria-selected="true">Tümü <span class="count">4</span></button>
-        <button class="tab" data-filter="dolapta" role="tab" aria-selected="false">Dolapta <span class="count">2</span></button>
-        <button class="tab" data-filter="kirlide" role="tab" aria-selected="false">Kirlide <span class="count">1</span></button>
-        <button class="tab" data-filter="makinede" role="tab" aria-selected="false">Makinede <span class="count">1</span></button>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Kategoriye göre filtrele">
+        <button class="tab active" data-filter="tumu" role="tab" aria-selected="true">Tümü <span class="count">0</span></button>
+        <button class="tab" data-filter="ust_giyim" role="tab" aria-selected="false">Üst <span class="count">0</span></button>
+        <button class="tab" data-filter="kislik" role="tab" aria-selected="false">Kışlık <span class="count">0</span></button>
+        <button class="tab" data-filter="alt_giyim" role="tab" aria-selected="false">Alt <span class="count">0</span></button>
+        <button class="tab" data-filter="dis_giyim" role="tab" aria-selected="false">Dış giyim <span class="count">0</span></button>
+        <button class="tab" data-filter="ayakkabi" role="tab" aria-selected="false">Ayakkabı <span class="count">0</span></button>
       </div>
     </nav>
 
@@ -834,6 +835,15 @@
           <input type="file" id="fieldPhotoCam" accept="image/*" capture="environment" style="display:none">
           <input type="file" id="fieldPhoto" name="photo" accept="image/*" style="display:none">
           <div class="ai-status" id="aiStatus" role="status" aria-live="polite" hidden></div>
+          <div class="bg-opt">
+            <label class="bg-check"><input type="checkbox" id="optCleanBg" checked> 🧼 Arka planı temizle (beyaz zemin)</label>
+            <div class="bg-toggle" id="bgToggle" hidden>
+              <button type="button" data-view="clean" class="is-active">Temiz</button>
+              <button type="button" data-view="orig">Orijinal</button>
+            </div>
+          </div>
+          <div class="ai-status" id="bgStatus" role="status" aria-live="polite" hidden></div>
+          <div class="photo-preview" id="photoPreview" hidden><img alt="Fotoğraf önizleme"></div>
         </div>
 
         <div class="field-group">
@@ -902,7 +912,7 @@
           </div>
         </div>
 
-        <p class="form-note" id="formNote">Yapay zekâ doldurduktan sonra kontrol et; Kaydet'e basana kadar hiçbir şey kaydedilmez. Kıyafet "Dolapta" durumuyla eklenecek.</p>
+        <p class="form-note" id="formNote">Yapay zekâ doldurduktan sonra kontrol et; Kaydet'e basana kadar hiçbir şey kaydedilmez.</p>
 
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="cancelAddBtn">Vazgeç</button>
@@ -995,6 +1005,13 @@
           <input type="file" id="fieldPhotoEdit" name="photo" accept="image/*" style="display:none">
           <button type="button" class="photo-btn is-ai" id="aiFillEditBtn" style="width:100%; margin-top:8px;">✨ Fotoğraftan AI ile doldur</button>
           <div class="ai-status" id="aiStatusEdit" role="status" aria-live="polite" hidden></div>
+          <button type="button" class="photo-btn" id="bgCleanEditBtn" style="width:100%; margin-top:8px;">🧼 Arka planı temizle (beyaz zemin)</button>
+          <div class="bg-toggle" id="bgToggleEdit" hidden>
+            <button type="button" data-view="clean" class="is-active">Temiz</button>
+            <button type="button" data-view="orig">Orijinal</button>
+          </div>
+          <div class="ai-status" id="bgStatusEdit" role="status" aria-live="polite" hidden></div>
+          <div class="photo-preview" id="photoPreviewEdit" hidden><img alt="Fotoğraf önizleme"></div>
         </div>
 
         <p class="form-note" id="formNoteEdit">Değişiklikler kaydedilince tüm cihazlarda güncellenecek.</p>
@@ -1018,7 +1035,7 @@
   <div class="modal-overlay" id="comboModalOverlay">
     <div class="modal-box combo-box">
       <div class="modal-title">🎲 Günün Kombini</div>
-      <p class="combo-intro" id="comboIntro">Dolaptaki temiz kıyafetlerden senin için bir kombin seçtim.</p>
+      <p class="combo-intro" id="comboIntro">Dolabındaki kıyafetlerden senin için bir kombin seçtim.</p>
       <div id="comboModalBody"><!-- JS ile doldurulacak --></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="comboCloseBtn">Kapat</button>
@@ -1169,26 +1186,20 @@ const categoryLabels = {
 };
 
 const mockClothesFallback = [
-  { id:1, name:'Gri Sweatshirt', category:'ust_giyim', status:'dolapta', image_url:null },
-  { id:2, name:'Lacivert Kot Pantolon', category:'alt_giyim', status:'dolapta', image_url:null },
-  { id:3, name:'Beyaz Spor Ayakkabı', category:'ayakkabi', status:'kirlide', image_url:null },
-  { id:4, name:'Kahverengi Mont', category:'dis_giyim', status:'makinede', image_url:null },
+  { id:1, name:'Gri Sweatshirt', category:'ust_giyim', image_url:null },
+  { id:2, name:'Lacivert Kot Pantolon', category:'alt_giyim', image_url:null },
+  { id:3, name:'Beyaz Spor Ayakkabı', category:'ayakkabi', image_url:null },
+  { id:4, name:'Kahverengi Mont', category:'dis_giyim', image_url:null },
 ];
 let mockClothes = [];
-const statusLabels = { dolapta:'Dolapta', kirlide:'Kirlide', makinede:'Makinede' };
 
 function renderCard(item){
   const icon = categoryIcons[item.category] || categoryIcons.ust_giyim;
   const photo = item.image_url
     ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}">`
     : icon;
-  const chips = ['dolapta','kirlide','makinede'].map(state => `
-    <button class="status-chip ${item.status === state ? 'is-active' : ''}" data-state="${state}" data-id="${item.id}" aria-pressed="${item.status === state}">
-      ${statusLabels[state]}
-    </button>
-  `).join('');
   return `
-    <div class="card" data-id="${item.id}" data-status="${item.status}" data-category="${item.category}">
+    <div class="card" data-id="${item.id}" data-category="${item.category}">
       <button type="button" class="card-menu-btn" data-menu-toggle="${item.id}" aria-haspopup="true" aria-label="Kıyafet seçenekleri">⋮</button>
       <div class="card-menu" data-menu="${item.id}">
         <button type="button" data-action="edit" data-id="${item.id}">✏️ Düzenle</button>
@@ -1197,7 +1208,6 @@ function renderCard(item){
       <div class="card-photo">${photo}</div>
       <p class="card-name">${escapeHtml(item.name)}</p>
       <p class="card-cat">${categoryLabels[item.category] || ''}</p>
-      <div class="status-row">${chips}</div>
     </div>
   `;
 }
@@ -1207,27 +1217,22 @@ function updateTabCounts(){
     const f = tab.dataset.filter;
     const countEl = tab.querySelector('.count');
     if(!countEl) return;
-    const n = f === 'tumu' ? mockClothes.length : mockClothes.filter(c => c.status === f).length;
+    const n = f === 'tumu' ? mockClothes.length : mockClothes.filter(c => c.category === f).length;
     countEl.textContent = `(${n})`;
   });
 }
 
 const emptyStateByFilter = {
-  tumu:     { emoji:'👕', text:'Henüz hiç kıyafet eklemedin. Sağ alttaki + butonuyla ilk kıyafetini ekle!' },
-  dolapta:  { emoji:'🧼', text:'Dolapta temiz kıyafet yok — hepsi kirlide veya makinede olabilir.' },
-  kirlide:  { emoji:'✨', text:'Kirli kıyafet yok, harika! Her şey temiz görünüyor.' },
-  makinede: { emoji:'🌀', text:'Şu an makinede bir şey yok.' },
+  tumu: { emoji:'👕', text:'Henüz hiç kıyafet eklemedin. Sağ alttaki + butonuyla ilk kıyafetini ekle!' },
 };
 
 function renderGrid(filter){
   const grid = document.getElementById('clothesGrid');
   const activeTab = document.querySelector('#tabs .tab.active');
   const activeFilter = filter || (activeTab ? activeTab.dataset.filter : 'tumu');
-  const items = activeFilter === 'tumu' ? mockClothes : mockClothes.filter(c => c.status === activeFilter);
+  const items = activeFilter === 'tumu' ? mockClothes : mockClothes.filter(c => c.category === activeFilter);
   if(items.length === 0){
-    const state = (activeFilter === 'tumu' && mockClothes.length === 0)
-      ? emptyStateByFilter.tumu
-      : (emptyStateByFilter[activeFilter] || { emoji:'🧺', text:'Bu sekmede hiç kıyafet yok.' });
+    const state = emptyStateByFilter[activeFilter] || { emoji:'🧺', text:'Bu kategoride henüz kıyafet yok.' };
     grid.innerHTML = `<div class="empty-state card-in" style="grid-column: 1/-1">
       <span class="emoji">${state.emoji}</span> ${state.text}
     </div>`;
@@ -1260,30 +1265,6 @@ async function fetchClothes(){
     showToast('⚠️ Kıyafetler yüklenemedi: ' + e.message, true);
     mockClothes = [];
     renderGrid();
-  }
-}
-
-async function updateClothStatus(id, newState){
-  const item = mockClothes.find(c => c.id === id);
-  if(!item) return;
-  const prevStatus = item.status;
-  item.status = newState;
-  renderGrid();
-  if(!dbConnected){
-    showToast('⚠️ Supabase bağlı değil, değişiklik geçici (kaydedilmedi).', true);
-    return;
-  }
-  try{
-    const { error } = await supabaseClient
-      .from('clothes')
-      .update({ status: newState })
-      .eq('id', id);
-    if(error) throw error;
-  }catch(e){
-    console.error('Durum güncellenirken hata:', e);
-    item.status = prevStatus;
-    renderGrid();
-    showToast('⚠️ Durum güncellenemedi: ' + e.message, true);
   }
 }
 
@@ -1334,15 +1315,6 @@ document.getElementById('tabs').addEventListener('click', (e) => {
   renderGrid(tab.dataset.filter);
 });
 
-document.getElementById('clothesGrid').addEventListener('click', (e) => {
-  const chip = e.target.closest('.status-chip');
-  if(!chip) return;
-  const rawId = chip.dataset.id;
-  const newState = chip.dataset.state;
-  const item = mockClothes.find(c => String(c.id) === String(rawId));
-  if(!item) return;
-  updateClothStatus(item.id, newState);
-});
 
 /* ============================================================
    FOTOĞRAF LIGHTBOX — karta tıklayınca tam ekran açılır
@@ -1478,11 +1450,11 @@ function scoreOutfit(outfit){
 let lastOutfitKey = null;
 
 function generateOutfit(){
-  const clean = mockClothes.filter(c => c.status === 'dolapta');
-  const tops    = clean.filter(c => c.category === 'ust_giyim');
-  const bottoms = clean.filter(c => c.category === 'alt_giyim');
-  const shoes   = clean.filter(c => c.category === 'ayakkabi');
-  const outer   = clean.filter(c => c.category === 'dis_giyim');
+  const all     = mockClothes;
+  const tops    = all.filter(c => c.category === 'ust_giyim' || c.category === 'kislik');  // kışlık = kalın üst (sweat, kazak)
+  const bottoms = all.filter(c => c.category === 'alt_giyim');
+  const shoes   = all.filter(c => c.category === 'ayakkabi');
+  const outer   = all.filter(c => c.category === 'dis_giyim');
   if(tops.length === 0 || bottoms.length === 0){
     return { ok:false };
   }
@@ -1545,14 +1517,14 @@ function showComboResult(){
     regenBtn.style.display = 'none';
     body.innerHTML = `<div class="combo-empty">
       <span class="emoji">🧺</span>
-      Dolapta yeterli temiz kıyafet yok, çamaşır yıkama zamanı!
+      Kombin için dolabında en az bir üst (veya kışlık) ve bir alt olmalı. Önce birkaç kıyafet ekle!
     </div>`;
   } else {
     intro.style.display = '';
     regenBtn.style.display = '';
     intro.textContent = result.smart
       ? '🎨 Renklerine göre uyumlu olacak şekilde seçtim.'
-      : 'Dolaptaki temiz kıyafetlerden senin için bir kombin seçtim.';
+      : 'Dolabındaki kıyafetlerden senin için bir kombin seçtim.';
     const order = ['dis_giyim', 'ust_giyim', 'alt_giyim', 'ayakkabi'];
     body.innerHTML = `<div class="combo-grid">${
       order.map(key => renderComboItem(result.outfit[key])).join('')
@@ -1592,6 +1564,10 @@ const fieldPattern  = document.getElementById('fieldPattern');
 const fieldStyle    = document.getElementById('fieldStyle');
 const fieldDesc     = document.getElementById('fieldDesc');
 const aiStatusEl    = document.getElementById('aiStatus');
+const optCleanBg    = document.getElementById('optCleanBg');
+const bgStatusEl    = document.getElementById('bgStatus');
+const bgToggleEl    = document.getElementById('bgToggle');
+const photoPreviewEl = document.getElementById('photoPreview');
 const toastEl       = document.getElementById('toast');
 
 let selectedCategory = null;
@@ -1702,8 +1678,7 @@ async function callClothingAi(prepared){
   }
 }
 
-function setAiStatus(form, state, text, withRetry){
-  const el = form.statusEl;
+function setLine(el, state, text, withRetry){
   el.textContent = '';
   if(!state){ el.hidden = true; el.className = 'ai-status'; return; }
   el.hidden = false;
@@ -1715,6 +1690,155 @@ function setAiStatus(form, state, text, withRetry){
   if(withRetry){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ai-retry'; b.textContent = 'Tekrar dene'; el.appendChild(b);
   }
+}
+function setAiStatus(form, state, text, withRetry){ setLine(form.statusEl, state, text, withRetry); }
+function setBgStatus(form, state, text, withRetry){ setLine(form.bgStatusEl, state, text, withRetry); }
+
+/* Aynı anda birden fazla iş (AI + arka plan) sürebilir: Kaydet, hepsi bitince açılır */
+function beginBusy(form){ form.busyN++; form.onBusy(true); }
+function endBusy(form){ form.busyN = Math.max(0, form.busyN - 1); if(form.busyN === 0) form.onBusy(false); }
+function newSession(form){ form.session++; form.busyN = 0; form.bgToken++; form.bgRunning = false; }
+
+function loadBgPref(){ try{ return localStorage.getItem('gardrop_clean_bg') !== '0'; }catch(_){ return true; } }
+function saveBgPref(v){ try{ localStorage.setItem('gardrop_clean_bg', v ? '1' : '0'); }catch(_){ /* depolama kapalı */ } }
+
+/* ---------- ARKA PLAN TEMİZLEME (telefonda/tarayıcıda çalışır, ücretsiz, fotoğraf dışarı gönderilmez) ----------
+   Kütüphane: @imgly/background-removal (AGPL-3.0). Model ilk kullanımda indirilir ve tarayıcıda saklanır. */
+const BG_REMOVER_URL = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/dist/index.mjs';
+const BG_MODEL = 'isnet_fp16';      // en iyi kalite (~80 MB). Telefon çok yavaşsa 'isnet_quint8' (~40 MB) dene.
+const BG_TIMEOUT_MS = 240000;
+const PRODUCT_SIZE = 1000;          // çıktı: 1000x1000 beyaz zemin
+const PRODUCT_FILL = 0.86;          // ürün kareyi ne kadar doldursun
+
+/* Kesilmiş (şeffaf arka planlı) görüntüyü toparlar:
+   1) yarı saydam "sis" kalıntılarını siler, 2) ürüne bağlı olmayan küçük lekeleri eler
+   (ayakkabı çifti gibi büyük ikinci parçalar korunur), 3) ürünün gerçek sınırlarını döndürür. */
+function refineCutout(rgba, w, h){
+  const LOW = 40, HIGH = 215;
+  for(let i = 3; i < rgba.length; i += 4){
+    const a = rgba[i];
+    rgba[i] = a <= LOW ? 0 : (a >= HIGH ? 255 : Math.round((a - LOW) * 255 / (HIGH - LOW)));
+  }
+  const G = Math.max(1, Math.ceil(Math.max(w, h) / 200));
+  const gw = Math.ceil(w / G), gh = Math.ceil(h / G);
+  const cell = new Uint8Array(gw * gh);
+  for(let y = 0; y < h; y++){
+    const row = (y / G | 0) * gw;
+    for(let x = 0; x < w; x++){
+      if(rgba[(y * w + x) * 4 + 3] > 96) cell[row + (x / G | 0)] = 1;
+    }
+  }
+  const label = new Int32Array(gw * gh);
+  const sizes = [0];
+  const stack = [];
+  for(let s = 0; s < cell.length; s++){
+    if(!cell[s] || label[s]) continue;
+    const id = sizes.length; let count = 0;
+    label[s] = id; stack.push(s);
+    while(stack.length){
+      const c = stack.pop(); count++;
+      const cx = c % gw, cy = (c / gw) | 0;
+      for(let dy = -1; dy <= 1; dy++){
+        for(let dx = -1; dx <= 1; dx++){
+          const nx = cx + dx, ny = cy + dy;
+          if(nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          const n = ny * gw + nx;
+          if(cell[n] && !label[n]){ label[n] = id; stack.push(n); }
+        }
+      }
+    }
+    sizes.push(count);
+  }
+  const maxSize = Math.max(0, ...sizes);
+  if(maxSize === 0) return null;
+  const keep = new Uint8Array(gw * gh);
+  for(let c = 0; c < label.length; c++){
+    if(label[c] && sizes[label[c]] >= maxSize * 0.12) keep[c] = 1;
+  }
+  const keepD = new Uint8Array(gw * gh);          // 1 hücre genişlet: kenarlar kesilmesin
+  for(let c = 0; c < keep.length; c++){
+    if(!keep[c]) continue;
+    const cx = c % gw, cy = (c / gw) | 0;
+    for(let dy = -1; dy <= 1; dy++){
+      for(let dx = -1; dx <= 1; dx++){
+        const nx = cx + dx, ny = cy + dy;
+        if(nx >= 0 && ny >= 0 && nx < gw && ny < gh) keepD[ny * gw + nx] = 1;
+      }
+    }
+  }
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for(let y = 0; y < h; y++){
+    const row = (y / G | 0) * gw;
+    for(let x = 0; x < w; x++){
+      const idx = (y * w + x) * 4 + 3;
+      if(!keepD[row + (x / G | 0)]){ rgba[idx] = 0; continue; }
+      if(rgba[idx] > 96){
+        if(x < minX) minX = x; if(x > maxX) maxX = x;
+        if(y < minY) minY = y; if(y > maxY) maxY = y;
+      }
+    }
+  }
+  if(maxX < 0) return null;
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+let bgModulePromise = null;
+function loadBgModule(){
+  if(window.__GARDROP_BG_MODULE__) return Promise.resolve(window.__GARDROP_BG_MODULE__);   // (test için)
+  if(!bgModulePromise){
+    bgModulePromise = import(BG_REMOVER_URL).catch(() => {
+      bgModulePromise = null;
+      throw new Error('Arka plan aracı yüklenemedi (internet bağlantını kontrol et).');
+    });
+  }
+  return bgModulePromise;
+}
+
+function withTimeout(promise, ms){
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Zaman aşımı (bu cihaz için çok yavaş olabilir).')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/* Şeffaf kesimi beyaz kareye ortalayıp JPEG yapar: katalog görünümü */
+async function composeProductPhoto(cutBlob){
+  const bmp = await loadBitmap(cutBlob);
+  const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+  const src = document.createElement('canvas');
+  src.width = w; src.height = h;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(bmp, 0, 0);
+  if(bmp.close) bmp.close();
+  const img = sctx.getImageData(0, 0, w, h);
+  const box = refineCutout(img.data, w, h);
+  if(!box) throw new Error('Kıyafet ayırt edilemedi. Daha net bir fotoğraf dene.');
+  sctx.putImageData(img, 0, 0);
+  const out = document.createElement('canvas');
+  out.width = out.height = PRODUCT_SIZE;
+  const octx = out.getContext('2d');
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, PRODUCT_SIZE, PRODUCT_SIZE);
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  const scale = Math.min(PRODUCT_SIZE * PRODUCT_FILL / box.w, PRODUCT_SIZE * PRODUCT_FILL / box.h, 1.5);
+  const dw = Math.max(1, Math.round(box.w * scale)), dh = Math.max(1, Math.round(box.h * scale));
+  octx.drawImage(src, box.x, box.y, box.w, box.h, Math.round((PRODUCT_SIZE - dw) / 2), Math.round((PRODUCT_SIZE - dh) / 2), dw, dh);
+  return await new Promise((resolve, reject) =>
+    out.toBlob(b => b ? resolve(b) : reject(new Error('Görsel oluşturulamadı.')), 'image/jpeg', 0.92));
+}
+
+async function cleanBackgroundBlob(blob, onProgress){
+  const mod = await loadBgModule();
+  const remove = mod.removeBackground || mod.default;
+  if(typeof remove !== 'function') throw new Error('Arka plan aracı bulunamadı.');
+  const cut = await remove(blob, {
+    model: BG_MODEL,
+    output: { format: 'image/png' },
+    progress: (key, cur, total) => { try{ if(onProgress) onProgress(key, cur, total); }catch(_){ /* yoksay */ } },
+  });
+  return await composeProductPhoto(cut);
 }
 
 function getFormCategory(form){ return form.kind === 'add' ? selectedCategory : editSelectedCategory; }
@@ -1759,12 +1883,12 @@ function applyAiItem(form, item, overwrite){
 async function runAiAnalysis(form, opts){
   const overwrite = !!(opts && opts.overwrite);
   if(!form.prepared){ setAiStatus(form, 'error', 'Önce bir fotoğraf seç.', false); return; }
-  const token = ++form.token;
-  form.onBusy(true);
+  const session = form.session;
+  beginBusy(form);
   setAiStatus(form, 'loading', '✨ Yapay zekâ kıyafeti inceliyor…', false);
   try{
-    const out = await callClothingAi(form.prepared);
-    if(token !== form.token) return;            // bu arada fotoğraf değişti / pencere kapandı
+    const out = await callClothingAi(form.prepared);   // her zaman ORİJİNAL fotoğraftan tanır
+    if(session !== form.session) return;                // fotoğraf değişti / pencere kapandı
     applyAiItem(form, out.item, overwrite);
     form.result = { confidence: out.item.confidence, model: out.model, analyzed_at: new Date().toISOString() };
     form.failed = false;
@@ -1775,11 +1899,11 @@ async function runAiAnalysis(form, opts){
       setAiStatus(form, 'ok', `✨ Yapay zekâ forma doldurdu (%${pct} emin). Kontrol edip Kaydet'e bas.`, false);
     }
   }catch(err){
-    if(token !== form.token) return;
+    if(session !== form.session) return;
     form.result = null; form.failed = true;
     setAiStatus(form, 'error', `Analiz yapılamadı: ${err.message} Formu elle doldurabilirsin.`, true);
   }finally{
-    if(token === form.token) form.onBusy(false);
+    if(session === form.session) endBusy(form);
   }
 }
 
@@ -1788,39 +1912,129 @@ function extOf(file){
   return m ? m[1].toLowerCase() : 'jpg';
 }
 
+function releaseBg(form){
+  [form.bg.orig, form.bg.clean].forEach(v => { if(v && typeof v.url === 'string' && v.url.startsWith('blob:')) URL.revokeObjectURL(v.url); });
+}
+
+/* Hangi fotoğraf kaydedilecek: temizlenmiş mi, orijinal mi? Önizlemeyi de günceller. */
+function chooseBgView(form, which){
+  const bg = form.bg;
+  const useClean = which === 'clean' && !!bg.clean;
+  const picked = useClean ? bg.clean : bg.orig;
+  bg.use = useClean ? 'clean' : 'orig';
+  if(!picked) return;
+  form.uploadable = useClean
+    ? { blob: bg.clean.blob, ext: 'jpg' }
+    : (bg.orig.existing ? null : { blob: bg.orig.blob, ext: bg.orig.ext || 'jpg' });   // mevcut fotoğraf yeniden yüklenmez
+  form.thumbEl.innerHTML = '';
+  const t = document.createElement('img'); t.src = picked.url; t.alt = 'önizleme'; form.thumbEl.appendChild(t);
+  form.previewEl.hidden = false;
+  form.previewEl.querySelector('img').src = picked.url;
+  form.bgToggleEl.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.view === bg.use));
+}
+
+async function runBgClean(form){
+  if(!form.bg.orig){ setBgStatus(form, 'error', 'Önce bir fotoğraf seç.', false); return; }
+  const session = form.session;
+  const myToken = ++form.bgToken;
+  form.bgRunning = true;
+  beginBusy(form);
+  setBgStatus(form, 'loading', '🧼 Arka plan temizleniyor… (ilk seferde model indirilir, 1-2 dk sürebilir)', false);
+  const stale = () => session !== form.session || myToken !== form.bgToken;
+  try{
+    const blob = await withTimeout(cleanBackgroundBlob(form.bg.orig.blob, (key, cur, total) => {
+      if(stale()) return;
+      const k = String(key);
+      if(k.startsWith('fetch') && total > 0) setBgStatus(form, 'loading', `🧼 Model indiriliyor %${Math.round(cur / total * 100)} (sadece ilk seferde)`, false);
+      else if(k.startsWith('compute')) setBgStatus(form, 'loading', '🧼 Arka plan temizleniyor…', false);
+    }), BG_TIMEOUT_MS);
+    if(stale()) return;
+    if(form.bg.clean && form.bg.clean.url.startsWith('blob:')) URL.revokeObjectURL(form.bg.clean.url);
+    form.bg.clean = { blob, url: URL.createObjectURL(blob), ext: 'jpg' };
+    form.bgToggleEl.hidden = false;
+    chooseBgView(form, (form.bgEnabled && !form.bgEnabled()) ? 'orig' : 'clean');
+    setBgStatus(form, 'ok', '🧼 Arka plan temizlendi. Beğenmezsen "Orijinal"e bas.', false);
+  }catch(err){
+    if(stale()) return;
+    form.bg.clean = null;
+    chooseBgView(form, 'orig');
+    setBgStatus(form, 'error', `Arka plan temizlenemedi: ${err.message} Orijinal fotoğraf kullanılacak.`, true);
+  }finally{
+    if(!stale()){ form.bgRunning = false; endBusy(form); }
+  }
+}
+
 async function handlePhotoPicked(form, file){
   if(!file) return;
-  const token = ++form.token;
-  form.prepared = null; form.result = null; form.failed = false;
-  form.thumbEl.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="önizleme">`;
+  releaseBg(form);
+  newSession(form);
+  const session = form.session;
+  form.prepared = null; form.result = null; form.failed = false; form.uploadable = null;
+  form.bg = { orig: null, clean: null, use: 'orig' };
+  const quickUrl = URL.createObjectURL(file);
+  form.thumbEl.innerHTML = `<img src="${quickUrl}" alt="önizleme">`;
   form.dropTextEl.textContent = file.name || 'Fotoğraf';
+  form.bgToggleEl.hidden = true;
+  setBgStatus(form, null);
   setAiStatus(form, 'loading', 'Fotoğraf hazırlanıyor…', false);
-  form.onBusy(true);
+  beginBusy(form);
+  let prepared;
   try{
-    const prepared = await preparePhoto(file);
-    if(token !== form.token) return;
-    form.prepared = prepared;
-    form.uploadable = { blob: prepared.blob, ext: prepared.ext };
+    prepared = await preparePhoto(file);
   }catch(err){
-    if(token !== form.token) return;
-    form.uploadable = { blob: file, ext: extOf(file) };      // küçültülemediyse orijinali yükle
+    if(session !== form.session) return;
+    form.bg.orig = { blob: file, url: quickUrl, ext: extOf(file) };     // küçültülemediyse orijinali yükle
+    chooseBgView(form, 'orig');
     setAiStatus(form, 'error', `${err.message} Fotoğraf yine de kaydedilir; formu elle doldur.`, false);
-    form.onBusy(false);
+    endBusy(form);
     return;
   }
-  if(form.autoRun){
-    await runAiAnalysis(form, { overwrite: false });
-  }else{
-    setAiStatus(form, 'ok', 'Fotoğraf hazır. İstersen "✨ Fotoğraftan AI ile doldur"a bas.', false);
-    form.onBusy(false);
+  if(session !== form.session) return;
+  URL.revokeObjectURL(quickUrl);
+  form.prepared = prepared;
+  form.bg.orig = { blob: prepared.blob, url: URL.createObjectURL(prepared.blob), ext: 'jpg' };
+  chooseBgView(form, 'orig');
+  const tasks = [];
+  if(form.autoRun) tasks.push(runAiAnalysis(form, { overwrite: false }));
+  if(form.bgEnabled && form.bgEnabled()) tasks.push(runBgClean(form));
+  if(tasks.length === 0) setAiStatus(form, 'ok', form.readyHint, false);
+  endBusy(form);                        // hazırlık bitti; asıl işler kendi sayaçlarını tutuyor
+  await Promise.all(tasks);
+}
+
+/* Düzenlemede mevcut fotoğrafı (yeni fotoğraf seçilmediyse) indirip AI/arka plan için hazırlar */
+async function ensureExistingPrepared(form, item){
+  if(form.prepared) return true;
+  if(!item || !item.image_url){ setAiStatus(form, 'error', 'Önce bir fotoğraf ekle.', false); return false; }
+  const session = form.session;
+  beginBusy(form);
+  setAiStatus(form, 'loading', 'Fotoğraf hazırlanıyor…', false);
+  try{
+    const prepared = await preparePhoto(await fetchImageAsFile(item.image_url));
+    if(session !== form.session) return false;
+    form.prepared = prepared;
+    form.bg.orig = { blob: prepared.blob, url: item.image_url, ext: 'jpg', existing: true };
+    setAiStatus(form, null);
+    return true;
+  }catch(err){
+    if(session === form.session) setAiStatus(form, 'error', err.message, false);
+    return false;
+  }finally{
+    if(session === form.session) endBusy(form);
   }
 }
 
 function resetAiForm(form){
-  form.token++;
+  releaseBg(form);
+  newSession(form);
   form.prepared = null; form.uploadable = null; form.result = null; form.failed = false;
+  form.bg = { orig: null, clean: null, use: 'orig' };
   form.aiFilled.clear();
   setAiStatus(form, null);
+  setBgStatus(form, null);
+  form.bgToggleEl.hidden = true;
+  form.previewEl.hidden = true;
+  form.previewEl.querySelector('img').removeAttribute('src');
   Object.values(form.els).forEach(el => el.classList.remove('ai-filled'));
   form.onBusy(false);
 }
@@ -1833,6 +2047,13 @@ function wireAiForm(form){
   });
   form.statusEl.addEventListener('click', (e) => {
     if(e.target.closest('.ai-retry')) runAiAnalysis(form, { overwrite: form.kind === 'edit' });
+  });
+  form.bgStatusEl.addEventListener('click', (e) => {
+    if(e.target.closest('.ai-retry')) runBgClean(form);
+  });
+  form.bgToggleEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if(b) chooseBgView(form, b.dataset.view);
   });
 }
 
@@ -1860,11 +2081,15 @@ function aiPayload(form, colorHex, withStatus){
 }
 
 const addAi = {
-  kind:'add', token:0, prepared:null, uploadable:null, result:null, failed:false, autoRun:true,
-  aiFilled:new Set(),
-  statusEl: aiStatusEl, thumbEl: photoThumb, dropTextEl: photoDropText,
+  kind:'add', session:0, busyN:0, bgToken:0, bgRunning:false,
+  prepared:null, uploadable:null, result:null, failed:false, autoRun:true,
+  aiFilled:new Set(), bg:{ orig:null, clean:null, use:'orig' },
+  readyHint:'Fotoğraf hazır.',
+  statusEl: aiStatusEl, bgStatusEl: bgStatusEl, bgToggleEl: bgToggleEl, previewEl: photoPreviewEl,
+  thumbEl: photoThumb, dropTextEl: photoDropText,
   catSel:'#categorySegmented button', colSel:'#colorPicker .color-swatch', colorLabel: colorLabelEl,
   els:{ name: fieldName, subtype: fieldSubtype, desc: fieldDesc, pattern: fieldPattern, style: fieldStyle },
+  bgEnabled(){ return !!optCleanBg.checked; },
   onBusy(b){ submitBtn.disabled = b; submitBtn.textContent = b ? 'Bekleyin...' : 'Kaydet'; },
 };
 
@@ -1882,7 +2107,8 @@ function closeModal(){
   resetAiForm(addAi);
   photoThumb.innerHTML = emptyThumbSvg;
   photoDropText.textContent = 'Fotoğraf seçmek için dokun';
-  formNote.textContent = 'Kaydedince kıyafet "Dolapta" durumuyla eklenecek.';
+  formNote.textContent = 'Yapay zekâ doldurduktan sonra kontrol et; Kaydet\'e basana kadar hiçbir şey kaydedilmez.';
+  optCleanBg.checked = loadBgPref();
   formNote.classList.remove('error');
   document.querySelectorAll('#categorySegmented button').forEach(b => b.classList.remove('is-active'));
   document.querySelectorAll('#colorPicker .color-swatch').forEach(b => b.classList.remove('is-active'));
@@ -1915,6 +2141,20 @@ colorSeg.addEventListener('click', (e) => {
 });
 
 wireAiForm(addAi);
+optCleanBg.checked = loadBgPref();
+optCleanBg.addEventListener('change', () => {
+  saveBgPref(optCleanBg.checked);
+  if(!optCleanBg.checked){
+    if(addAi.bgRunning){                       // temizlik sürüyorsa vazgeç
+      addAi.bgToken++; addAi.bgRunning = false; endBusy(addAi);
+    }
+    setBgStatus(addAi, null);
+    if(addAi.bg.orig) chooseBgView(addAi, 'orig');
+    return;
+  }
+  if(addAi.bg.clean){ chooseBgView(addAi, 'clean'); return; }
+  if(addAi.prepared && !addAi.bgRunning) runBgClean(addAi);
+});
 [fieldPhoto, fieldPhotoCam].forEach(input => {
   input.addEventListener('change', () => {
     const file = input.files && input.files[0];
@@ -1938,7 +2178,7 @@ addForm.addEventListener('submit', async (e) => {
   let imageUrl = null;
 
   try{
-    const base = { name, category: selectedCategory, subtype, color: selectedColor, status: 'dolapta' };
+    const base = { name, category: selectedCategory, subtype, color: selectedColor };
     const extra = aiPayload(addAi, selectedColorHex, true);
     if(dbConnected){
       if(addAi.uploadable) imageUrl = await uploadPhoto(addAi.uploadable);
@@ -2061,13 +2301,26 @@ let editSelectedColor = null;
 let editSelectedColorHex = null;
 const emptyThumbEditSvg = photoThumbEdit.innerHTML;
 
+const bgStatusEditEl  = document.getElementById('bgStatusEdit');
+const bgToggleEditEl  = document.getElementById('bgToggleEdit');
+const photoPreviewEditEl = document.getElementById('photoPreviewEdit');
+const bgCleanEditBtn  = document.getElementById('bgCleanEditBtn');
+
 const editAi = {
-  kind:'edit', token:0, prepared:null, uploadable:null, result:null, failed:false, autoRun:false,
-  aiFilled:new Set(),
-  statusEl: aiStatusEditEl, thumbEl: photoThumbEdit, dropTextEl: photoDropTextEdit,
+  kind:'edit', session:0, busyN:0, bgToken:0, bgRunning:false,
+  prepared:null, uploadable:null, result:null, failed:false, autoRun:false,
+  aiFilled:new Set(), bg:{ orig:null, clean:null, use:'orig' },
+  readyHint:'Fotoğraf hazır. İstersen "✨ Fotoğraftan AI ile doldur" veya "🧼 Arka planı temizle"ye bas.',
+  statusEl: aiStatusEditEl, bgStatusEl: bgStatusEditEl, bgToggleEl: bgToggleEditEl, previewEl: photoPreviewEditEl,
+  thumbEl: photoThumbEdit, dropTextEl: photoDropTextEdit,
   catSel:'#categorySegmentedEdit button', colSel:'#colorPickerEdit .color-swatch', colorLabel: colorLabelElEdit,
   els:{ name: fieldNameEdit, subtype: fieldSubtypeEdit, desc: fieldDescEdit, pattern: fieldPatternEdit, style: fieldStyleEdit },
-  onBusy(b){ submitEditBtn.disabled = b; document.getElementById('aiFillEditBtn').disabled = b; submitEditBtn.textContent = b ? 'Bekleyin...' : 'Kaydet'; },
+  onBusy(b){
+    submitEditBtn.disabled = b;
+    document.getElementById('aiFillEditBtn').disabled = b;
+    bgCleanEditBtn.disabled = b;
+    submitEditBtn.textContent = b ? 'Bekleyin...' : 'Kaydet';
+  },
 };
 wireAiForm(editAi);
 
@@ -2148,25 +2401,18 @@ async function fetchImageAsFile(url){
   return new File([b], 'foto', { type: b.type || 'image/jpeg' });
 }
 
+const findEditItem = () => mockClothes.find(c => String(c.id) === String(editItemIdField.value));
+
 document.getElementById('aiFillEditBtn').addEventListener('click', async () => {
-  const item = mockClothes.find(c => String(c.id) === String(editItemIdField.value));
-  if(!editAi.prepared){
-    if(!item || !item.image_url){ setAiStatus(editAi, 'error', 'Önce bir fotoğraf ekle.', false); return; }
-    const token = ++editAi.token;
-    setAiStatus(editAi, 'loading', 'Fotoğraf hazırlanıyor…', false);
-    editAi.onBusy(true);
-    try{
-      const prepared = await preparePhoto(await fetchImageAsFile(item.image_url));
-      if(token !== editAi.token) return;
-      editAi.prepared = prepared;           // sadece analiz içindir; yeniden yüklenmez (uploadable boş kalır)
-    }catch(err){
-      if(token !== editAi.token) return;
-      setAiStatus(editAi, 'error', err.message, false);
-      editAi.onBusy(false);
-      return;
-    }
-  }
+  if(editAi.busyN > 0) return;
+  if(!(await ensureExistingPrepared(editAi, findEditItem()))) return;
   await runAiAnalysis(editAi, { overwrite: true });   // düzenlemede kullanıcı özellikle istedi: alanların üzerine yaz
+});
+
+bgCleanEditBtn.addEventListener('click', async () => {
+  if(editAi.busyN > 0) return;
+  if(!(await ensureExistingPrepared(editAi, findEditItem()))) return;
+  await runBgClean(editAi);
 });
 
 editForm.addEventListener('submit', async (e) => {

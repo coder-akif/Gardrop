@@ -22,7 +22,7 @@ const names = (j.models ?? [])
 console.log("   Kullanabildiğin modeller:\n   " + names.join("\n   "));
 
 console.log("\n2) Deneme istekleri:");
-for (const m of ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]) {
+for (const m of ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"]) {
   r = await fetch(`${base}/models/${m}:generateContent`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },

@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
       };
       const [status, message] = map[e.code] ?? [500, "Bilinmeyen hata."];
       console.error("analyze-clothing:", e.code, e.message);
-      return json({ ok: false, error: e.code, message }, status, origin);
+      return json({ ok: false, error: e.code, message, detail: e.detail }, status, origin);
     }
     console.error("analyze-clothing beklenmeyen hata:", e);
     return json({ ok: false, error: "server_error", message: "Beklenmeyen bir hata oldu." }, 500, origin);

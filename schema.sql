@@ -18,7 +18,7 @@ create table if not exists public.clothes (
   style       text check (style is null or style in ('gunluk','sik','spor','ofis')),
   description text,
   image_url   text,
-  status      text not null default 'dolapta' check (status in ('dolapta','kirlide','makinede')),
+  status      text not null default 'dolapta' check (status in ('dolapta','kirlide','makinede')),  -- ARTIK KULLANILMIYOR (Adım 3B): site çamaşır durumunu takip etmiyor; zararsız, kalabilir
   ai_meta     jsonb,
   ai_status   text not null default 'none' check (ai_status in ('none','pending','done','failed')),
   created_at  timestamptz not null default now(),

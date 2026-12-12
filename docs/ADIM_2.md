@@ -86,7 +86,7 @@ HTTP 200
     "description": "kalın örgü, bol kesim",
     "confidence": 0.93
   },
-  "model": "gemini-2.5-flash-lite"
+  "model": "gemini-3.5-flash-lite"
 }
 ```
 Bunu 3-4 farklı kıyafetle dene (üst, alt, ayakkabı, ceket) ve **kategorilerin doğru çıkıp çıkmadığını** bana yaz; talimatı gerekirse buna göre ayarlarım.
@@ -97,7 +97,7 @@ Bunu 3-4 farklı kıyafetle dene (üst, alt, ayakkabı, ceket) ve **kategorileri
 
 ```bash
 # Başka bir Gemini modeli denemek için (AI Studio'daki model kodu):
-supabase secrets set GEMINI_MODEL=gemini-2.5-flash --project-ref rejwihnijceusztpggng
+supabase secrets set GEMINI_MODEL=gemini-3.5-flash --project-ref rejwihnijceusztpggng
 # Günlük sınırı değiştirmek için:
 supabase secrets set DAILY_LIMIT_ANALYZE=300 --project-ref rejwihnijceusztpggng
 ```
@@ -115,6 +115,7 @@ Secret değiştirince yeniden yayınlamak gerekmez.
 | Test: `HTTP 401` | `index.html` içindeki anon anahtar eski/bozuk olabilir; bana yaz |
 | Test: `HTTP 429 quota` | Gemini ücretsiz kotası dolu; birkaç dakika sonra dene veya `GEMINI_MODEL` değiştir |
 | Test: `HTTP 500 anahtar ayarlı değil` | Betik secrets adımını tamamlamamış; `supabase secrets list --project-ref rejwihnijceusztpggng` ile `GEMINI_API_KEY` var mı bak, yoksa betiği tekrar çalıştır |
+| Test: `HTTP 503` + `detail` içinde "no longer available" | Model adı eskimiş. Secrets'a `GEMINI_MODEL` = `gemini-3.5-flash-lite` ekle (sorun bu hesapta tam olarak buydu). `node scripts\test-gemini.mjs` hangi modellerin çalıştığını gösterir. |
 | Test: `HTTP 503` | Gemini geçici yanıt vermedi; tekrar dene. Hata ayrıntısı: Supabase paneli → **Edge Functions → analyze-clothing → Logs** |
 | Yanlış kategori/renk | Normal olabilir; örnekleri bana yaz, talimatı iyileştiririm |
 
@@ -133,7 +134,8 @@ Betik yine olmazsa servisi doğrudan panelden yükle. Terminal gerekmez:
    - `GEMINI_API_KEY` = Gemini anahtarın
    - `ALLOWED_ORIGIN` = `https://gardroppakif.netlify.app`
 5. Fonksiyon ayarlarında **Verify JWT** açık kalsın.
-6. Test: `node scripts\test-analyze.mjs "foto.jpg"`
+6. Panel fonksiyonun **adresini** `rapid-api` olarak verir (listede URL sütununa bak: `.../functions/v1/rapid-api`). Bu normal; test betiği ve site bu adresi kullanır.
+7. Test: `node scripts\test-analyze.mjs "foto.jpg"`
 
 (Panel ekranları zamanla değişebilir; buton adları farklıysa ekran görüntüsü at.)
 
